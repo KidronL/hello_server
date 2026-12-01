@@ -9,7 +9,7 @@ pub struct ThreadPool {
 /// 
 /// The `new` function will panic if the size is zero.
 
-struct Job;
+type Job = Box <dyn FnOnce() + Send + 'static>;
 
 impl ThreadPool {
     pub fn new(size: usize) -> ThreadPool {
@@ -31,8 +31,11 @@ impl ThreadPool {
     pub fn execute<F>(&self, f: F) 
     where
         F: FnOnce() + Send + 'static,
-        {
-        }
+    {
+        let job = Box::new(f);
+
+        self.sender.send(job).unwrap();
+    }
 }
 
 struct Worker {
@@ -45,8 +48,18 @@ impl Worker {
         id: usize, 
         receiver: mpsc::Receiver<Job>,
     ) -> Worker {
-        let thread = thread::spawn(|| {
-            receiver;
+        let thread = thread::spawn( move || {
+            loop {
+                let job = receiver
+                    .lock()
+                    .unwrap()
+                    .recv()
+                    .unwrap();
+
+                println!("Worker {id} got a job; executing.");
+
+                job();
+            }
         });
 
         Worker { id, thread }
