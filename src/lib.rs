@@ -1,4 +1,4 @@
-use std::{ sync::mpsc, thread};
+use std::{ sync::{Arc, Mutex, mpsc}, thread};
 pub struct ThreadPool {
     workers: Vec<Worker>,
     sender: mpsc::Sender<Job>,
@@ -17,10 +17,12 @@ impl ThreadPool {
 
         let (sender, reciever) = mpsc::channel();
 
+        let reciever = Arc::new(Mutex::new(receiver));
+
         let mut workers = Vec::with_capacity(size);
 
         for _ in 0..size {
-            workers.push(Worker::new(id, receiver));
+            workers.push(Worker::new(id, Arc::clone(&receiver)));
         }
 
         ThreadPool { workers, sender }
@@ -39,7 +41,10 @@ struct Worker {
 }
 
 impl Worker {
-    fn new(id: usize, receiver: mpsc::Receiver<Job>) -> Worker {
+    fn new(
+        id: usize, 
+        receiver: mpsc::Receiver<Job>,
+    ) -> Worker {
         let thread = thread::spawn(|| {
             receiver;
         });
