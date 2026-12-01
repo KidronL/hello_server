@@ -22,7 +22,8 @@ impl ThreadPool {
         let mut workers = Vec::with_capacity(size);
 
         for _ in 0..size {
-            workers.push(Worker::new(id, Arc::clone(&receiver)));
+            workers.push( 
+                Worker::new(id, Arc::clone(&receiver)));
         }
 
         ThreadPool { workers, sender }
@@ -46,15 +47,10 @@ struct Worker {
 impl Worker {
     fn new(
         id: usize, 
-        receiver: mpsc::Receiver<Job>,
+        receiver: Arc<Mutex<mpsc::Receiver<Job>>>,
     ) -> Worker {
         let thread = thread::spawn( move || {
-            loop {
-                let job = receiver
-                    .lock()
-                    .unwrap()
-                    .recv()
-                    .unwrap();
+            while let Ok(job) = receiver.lock().unwrap().recv() {
 
                 println!("Worker {id} got a job; executing.");
 
