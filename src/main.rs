@@ -3,6 +3,9 @@ use std::{
 };
 use hello_server::ThreadPool;
 
+///Entry point of the server. 
+///This is a basic implementation of an HTTP server that can handle multiple concurrent requests at a time.
+
 fn main() {
     let listener = TcpListener::bind("127.0.0.1:7878").unwrap();
     let pool = ThreadPool::new(4);
